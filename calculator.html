@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-from: #0d0d20;
+            --bg-to: #130f2a;
+            --glass: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.09);
+            --accent: #7c5cfc;
+            --accent2: #fc5c7d;
+            --accent3: #43e8d8;
+            --text: #f0f0ff;
+            --muted: #8888aa;
+            --btn-eq: linear-gradient(135deg, #7c5cfc, #fc5c7d);
+            --btn-op: rgba(124, 92, 252, 0.18);
+            --btn-op-border: rgba(124, 92, 252, 0.35);
+            --btn-num: rgba(255, 255, 255, 0.05);
+            --btn-num-border: rgba(255, 255, 255, 0.1);
+            --btn-clear: rgba(252, 92, 125, 0.15);
+            --btn-clear-border: rgba(252, 92, 125, 0.35);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--bg-from), var(--bg-to));
+            background-image:
+                linear-gradient(135deg, var(--bg-from), var(--bg-to)),
+                radial-gradient(ellipse 60% 40% at 30% 20%, rgba(124, 92, 252, 0.2) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 70% 80%, rgba(252, 92, 125, 0.15) 0%, transparent 60%);
+            background-blend-mode: normal;
+        }
+
+        /* ── OUTER GLOW RING ── */
+        .calc-outer {
+            position: relative;
+            padding: 3px;
+            border-radius: 30px;
+            background: linear-gradient(135deg, rgba(124, 92, 252, 0.6), rgba(252, 92, 125, 0.5), rgba(67, 232, 216, 0.4));
+            box-shadow:
+                0 0 60px rgba(124, 92, 252, 0.25),
+                0 0 120px rgba(252, 92, 125, 0.1),
+                inset 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ── CALCULATOR BODY ── */
+        .calc {
+            width: 360px;
+            background: rgba(13, 13, 30, 0.92);
+            backdrop-filter: blur(30px);
+            border-radius: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .calc::before {
+            content: '';
+            position: absolute;
+            top: -80px;
+            left: -80px;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(124, 92, 252, 0.12), transparent 70%);
+            pointer-events: none;
+        }
+
+        .calc::after {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            right: -60px;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(252, 92, 125, 0.10), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ── DISPLAY ── */
+        .display-wrap {
+            padding: 28px 28px 20px;
+            position: relative;
+        }
+
+        .calc-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .calc-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .calc-dot:nth-child(1) {
+            background: #fc5c7d;
+        }
+
+        .calc-dot:nth-child(2) {
+            background: #f7b731;
+        }
+
+        .calc-dot:nth-child(3) {
+            background: #26de81;
+        }
+
+        .calc-title {
+            margin-left: 4px;
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .display {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px 22px 16px;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .display-expr {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: var(--muted);
+            min-height: 22px;
+            letter-spacing: 0.05em;
+            word-break: break-all;
+            text-align: right;
+        }
+
+        .display-main {
+            font-family: 'Fira Code', monospace;
+            font-size: 2.6rem;
+            font-weight: 300;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            word-break: break-all;
+            text-align: right;
+            line-height: 1.1;
+        }
+
+        /* ── BUTTON GRID ── */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 4px 22px 28px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 16px;
+            height: 66px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: transform 0.12s, box-shadow 0.12s, background 0.15s;
+            position: relative;
+            overflow: hidden;
+            outline: none;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0);
+            transition: background 0.15s;
+            border-radius: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+        }
+
+        .btn:active::after {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Number buttons */
+        .btn-num {
+            background: var(--btn-num);
+            border: 1px solid var(--btn-num-border);
+            color: var(--text);
+        }
+
+        .btn-num:hover {
+            background: rgba(255, 255, 255, 0.09);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Operator buttons */
+        .btn-op {
+            background: var(--btn-op);
+            border: 1px solid var(--btn-op-border);
+            color: var(--accent);
+            font-size: 1.3rem;
+        }
+
+        .btn-op:hover {
+            background: rgba(124, 92, 252, 0.28);
+            box-shadow: 0 4px 20px rgba(124, 92, 252, 0.25);
+        }
+
+        /* Clear button */
+        .btn-clear {
+            background: var(--btn-clear);
+            border: 1px solid var(--btn-clear-border);
+            color: var(--accent2);
+        }
+
+        .btn-clear:hover {
+            background: rgba(252, 92, 125, 0.25);
+            box-shadow: 0 4px 20px rgba(252, 92, 125, 0.2);
+        }
+
+        /* Equals button */
+        .btn-eq {
+            background: var(--btn-eq);
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: 600;
+            grid-column: span 2;
+            box-shadow: 0 4px 24px rgba(124, 92, 252, 0.35);
+        }
+
+        .btn-eq:hover {
+            box-shadow: 0 8px 32px rgba(124, 92, 252, 0.55);
+        }
+
+        /* Span 2 zero button */
+        .btn-zero {
+            grid-column: span 2;
+        }
+
+        /* Del button */
+        .btn-del {
+            background: rgba(247, 183, 49, 0.12);
+            border: 1px solid rgba(247, 183, 49, 0.3);
+            color: #f7b731;
+        }
+
+        .btn-del:hover {
+            background: rgba(247, 183, 49, 0.22);
+            box-shadow: 0 4px 20px rgba(247, 183, 49, 0.2);
+        }
+
+        /* Percent */
+        .btn-pct {
+            background: rgba(67, 232, 216, 0.10);
+            border: 1px solid rgba(67, 232, 216, 0.25);
+            color: var(--accent3);
+        }
+
+        .btn-pct:hover {
+            background: rgba(67, 232, 216, 0.2);
+            box-shadow: 0 4px 20px rgba(67, 232, 216, 0.15);
+        }
+
+        /* ── BOTTOM BAR ── */
+        .bottom-bar {
+            padding: 0 22px 22px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .history-label {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.15);
+            font-family: 'Fira Code', monospace;
+            letter-spacing: 0.08em;
+        }
+
+        /* ── RIPPLE ANIMATION ── */
+        @keyframes ripple {
+            from {
+                transform: scale(0);
+                opacity: 0.4;
+            }
+
+            to {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            width: 60px;
+            height: 60px;
+            margin-top: -30px;
+            margin-left: -30px;
+            animation: ripple 0.5s linear;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="calc-outer">
+        <div class="calc">
+
+            <!-- Display -->
+            <div class="display-wrap">
+                <div class="calc-label">
+                    <span class="calc-dot"></span>
+                    <span class="calc-dot"></span>
+                    <span class="calc-dot"></span>
+                    <span class="calc-title">Calculator v1.0</span>
+                </div>
+                <div class="display">
+                    <div class="display-expr" id="expr">&nbsp;</div>
+                    <div class="display-main" id="screen">0</div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="btn-grid">
+
+                <!-- Row 1 -->
+                <button class="btn btn-clear" onclick="clearAll()">AC</button>
+                <button class="btn btn-del" onclick="deleteLast()">⌫</button>
+                <button class="btn btn-pct" onclick="percent()">%</button>
+                <button class="btn btn-op" onclick="appendOp('÷')">÷</button>
+
+                <!-- Row 2 -->
+                <button class="btn btn-num" onclick="appendNum('7')">7</button>
+                <button class="btn btn-num" onclick="appendNum('8')">8</button>
+                <button class="btn btn-num" onclick="appendNum('9')">9</button>
+                <button class="btn btn-op" onclick="appendOp('×')">×</button>
+
+                <!-- Row 3 -->
+                <button class="btn btn-num" onclick="appendNum('4')">4</button>
+                <button class="btn btn-num" onclick="appendNum('5')">5</button>
+                <button class="btn btn-num" onclick="appendNum('6')">6</button>
+                <button class="btn btn-op" onclick="appendOp('−')">−</button>
+
+                <!-- Row 4 -->
+                <button class="btn btn-num" onclick="appendNum('1')">1</button>
+                <button class="btn btn-num" onclick="appendNum('2')">2</button>
+                <button class="btn btn-num" onclick="appendNum('3')">3</button>
+                <button class="btn btn-op" onclick="appendOp('+')">+</button>
+
+                <!-- Row 5 -->
+                <button class="btn btn-num btn-zero" onclick="appendNum('0')">0</button>
+                <button class="btn btn-num" onclick="appendDot()">.</button>
+                <button class="btn btn-eq" onclick="calculate()">=</button>
+
+            </div>
+
+            <div class="bottom-bar">
+                <span class="history-label">Basic Arithmetic Calculator</span>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let expression = '';
+        let freshResult = false;
+
+        const screen = document.getElementById('screen');
+        const exprDiv = document.getElementById('expr');
+
+        function updateScreen(val) {
+            screen.textContent = val;
+        }
+
+        function appendNum(n) {
+            if (freshResult) { expression = ''; freshResult = false; }
+            expression += n;
+            updateScreen(expression);
+            exprDiv.textContent = '\u00a0';
+        }
+
+        function appendOp(op) {
+            freshResult = false;
+            // avoid double operators
+            const last = expression.slice(-1);
+            if (['+', '−', '×', '÷'].includes(last)) {
+                expression = expression.slice(0, -1);
+            }
+            expression += op;
+            updateScreen(expression);
+            exprDiv.textContent = '\u00a0';
+        }
+
+        function appendDot() {
+            // Find last number segment
+            const parts = expression.split(/[+\-×÷]/);
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('.')) return;
+            if (!lastPart) expression += '0';
+            expression += '.';
+            updateScreen(expression);
+        }
+
+        function deleteLast() {
+            expression = expression.slice(0, -1) || '0';
+            if (expression === '0') { updateScreen('0'); return; }
+            updateScreen(expression);
+        }
+
+        function clearAll() {
+            expression = '';
+            freshResult = false;
+            updateScreen('0');
+            exprDiv.textContent = '\u00a0';
+        }
+
+        function percent() {
+            try {
+                const val = parseFloat(evaluate(expression));
+                expression = String(val / 100);
+                updateScreen(expression);
+            } catch (e) { }
+        }
+
+        function evaluate(expr) {
+            // Replace display symbols with JS operators
+            let e = expr
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/−/g, '-');
+            // Safety: only allow numbers and operators
+            if (!/^[0-9+\-*/.() ]+$/.test(e)) throw new Error('Invalid');
+            // eslint-disable-next-line no-new-func
+            return Function('"use strict"; return (' + e + ')')();
+        }
+
+        function calculate() {
+            if (!expression) return;
+            try {
+                const result = evaluate(expression);
+                const displayResult = parseFloat(result.toFixed(10));
+                exprDiv.textContent = expression + ' =';
+                expression = String(displayResult);
+                updateScreen(displayResult);
+                freshResult = true;
+            } catch (e) {
+                exprDiv.textContent = expression;
+                updateScreen('Error');
+                expression = '';
+                freshResult = true;
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') appendNum(e.key);
+            else if (e.key === '+') appendOp('+');
+            else if (e.key === '-') appendOp('−');
+            else if (e.key === '*') appendOp('×');
+            else if (e.key === '/') { e.preventDefault(); appendOp('÷'); }
+            else if (e.key === '.') appendDot();
+            else if (e.key === 'Enter' || e.key === '=') calculate();
+            else if (e.key === 'Backspace') deleteLast();
+            else if (e.key === 'Escape') clearAll();
+            else if (e.key === '%') percent();
+        });
+    </script>
+</body>
+
+</html>
